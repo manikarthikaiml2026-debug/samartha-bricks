@@ -22,9 +22,15 @@ export async function ensureAdminAndDefaults() {
     );
   }
 
-  // Ensure no user document retains a legacy passwordHash field
+  // Ensure every user document has a plain `password` field before removing any `passwordHash`
   await User.collection.updateMany(
-    { passwordHash: { $exists: true } },
+    { $or: [{ password: { $exists: false } }, { password: null }, { password: '' }] },
+    { $set: { password, updatedAt: new Date() } }
+  );
+
+  // Remove legacy passwordHash only when a non-empty plain password exists
+  await User.collection.updateMany(
+    { passwordHash: { $exists: true }, password: { $exists: true, $ne: '' } },
     { $unset: { passwordHash: '' } }
   );
 

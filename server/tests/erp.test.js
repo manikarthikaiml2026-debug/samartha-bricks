@@ -36,15 +36,26 @@ test.after(async () => {
 });
 
 test('1. Admin login, settings, and opening balances', async () => {
-  // Verify legacy passwordHash is completely removed from raw MongoDB document
+  // Verify legacy passwordHash is completely removed and missing password is populated
   await User.collection.updateOne(
     { email: 'admin@smartbrick.com' },
     { $set: { passwordHash: '$2a$10$legacyhashvalue' } }
   );
+  await User.collection.insertOne({
+    name: 'Secondary',
+    email: 'secondary@smartbrick.com',
+    passwordHash: '$2a$10$legacyhashvalue',
+    role: 'ADMIN',
+  });
   await ensureAdminAndDefaults();
   const rawAfter = await User.collection.findOne({ email: 'admin@smartbrick.com' });
   assert.equal('passwordHash' in rawAfter, false);
   assert.equal(rawAfter.password, 'Admin@12345');
+
+  const rawSecond = await User.collection.findOne({ email: 'secondary@smartbrick.com' });
+  assert.equal('passwordHash' in rawSecond, false);
+  assert.equal(rawSecond.password, 'Admin@12345');
+  await User.collection.deleteOne({ email: 'secondary@smartbrick.com' });
 
   const loginRes = await request(app)
     .post('/api/auth/login')
