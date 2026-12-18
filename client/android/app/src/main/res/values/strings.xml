@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Samartha Bricks</string>
+    <string name="title_activity_main">Samartha Bricks</string>
+    <string name="package_name">com.samarthabricks.erp</string>
+    <string name="custom_url_scheme">com.samarthabricks.erp</string>
+</resources>

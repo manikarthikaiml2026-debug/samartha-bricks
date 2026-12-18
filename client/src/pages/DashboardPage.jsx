@@ -80,10 +80,13 @@ export function DashboardPage() {
     <div className="stack">
       {/* Executive Header Banner */}
       <div className="hero-banner anim-fade-up">
-        <div>
-          <div className="hero-title">{branding.businessName}</div>
-          <div className="hero-sub">
-            {branding.servingSince ? `Serving Since ${branding.servingSince}` : 'Serving Quality Cement Bricks'} • Live Business Overview ({data.today})
+        <div className="row" style={{ gap: 12 }}>
+          <img src="/logo.png" alt={branding.businessName} className="brand-logo-img brand-logo-md" />
+          <div>
+            <div className="hero-title">{branding.businessName}</div>
+            <div className="hero-sub">
+              {branding.servingSince ? `Serving Since ${branding.servingSince}` : 'Serving Quality Cement Bricks'} • Live Business Overview ({data.today})
+            </div>
           </div>
         </div>
         <Link to="/daily" className="btn btn-sm hero-btn">
@@ -185,9 +188,13 @@ export function DashboardPage() {
             </Link>
           </div>
           <div className="stat-value">{formatINR(todaysSales.totalSalesValue)}</div>
-          <div className="stat-sub">
+          <div className="stat-sub row-between" style={{ marginTop: 8 }}>
+            <span><strong>6-inch:</strong> {formatNum(todaysSales.sixInchSold)}</span>
+            <span><strong>4-inch:</strong> {formatNum(todaysSales.fourInchSold)}</span>
+          </div>
+          <div className="stat-sub" style={{ marginTop: 6 }}>
             <div>Received: <strong className="text-green">{formatINR(todaysSales.amountReceivedToday)}</strong></div>
-            <div>Credit Created: <strong className="text-amber">{formatINR(todaysSales.creditCreatedToday)}</strong></div>
+            <div>Credit: <strong className="text-amber">{formatINR(todaysSales.creditCreatedToday)}</strong></div>
           </div>
         </div>
       </div>
@@ -273,8 +280,10 @@ export function DashboardPage() {
             <table>
               <tbody>
                 <tr>
-                  <td>Sales Bills</td>
-                  <td className="num"><strong>{todaysInformation.salesBillsCount}</strong></td>
+                  <td>Sales Bills ({todaysInformation.salesBillsCount})</td>
+                  <td className="num">
+                    <strong>6&quot;: {formatNum(todaysSales.sixInchSold)} | 4&quot;: {formatNum(todaysSales.fourInchSold)}</strong>
+                  </td>
                 </tr>
                 <tr>
                   <td>Production Entries</td>
@@ -303,6 +312,10 @@ export function DashboardPage() {
                 <tr>
                   <td>Owner Withdrawals</td>
                   <td className="num"><strong>{formatINR(todaysInformation.ownerExpensesTotal)}</strong></td>
+                </tr>
+                <tr className="total-row">
+                  <td>Total Expenses (Today)</td>
+                  <td className="num text-red">{formatINR(todaysInformation.totalExpensesToday)}</td>
                 </tr>
               </tbody>
             </table>

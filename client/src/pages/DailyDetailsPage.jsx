@@ -147,6 +147,8 @@ export function DailyDetailsPage() {
             <div className="card-header">
               <h3 className="card-title">Sales on {data.date}</h3>
               <div className="row">
+                <span className="badge badge-blue">6-inch: {formatNum(data.sales.sixInchSold)}</span>
+                <span className="badge badge-blue">4-inch: {formatNum(data.sales.fourInchSold)}</span>
                 <span className="badge badge-slate">Total Billed: {formatINR(data.sales.totalBill)}</span>
                 <span className="badge badge-green">Received: {formatINR(data.sales.amountReceived)}</span>
                 <span className="badge badge-amber">Credit: {formatINR(data.sales.creditCreated)}</span>

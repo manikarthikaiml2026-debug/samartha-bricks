@@ -1,0 +1,9 @@
+{
+  "appId": "com.samarthabricks.erp",
+  "appName": "Samartha Bricks",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  }
+}

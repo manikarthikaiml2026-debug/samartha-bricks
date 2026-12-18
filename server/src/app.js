@@ -19,20 +19,27 @@ export function createApp() {
   const app = express();
 
   app.use(helmet());
-  const allowedOrigins = process.env.CLIENT_ORIGIN
-    ? process.env.CLIENT_ORIGIN.split(',').map((s) => s.trim()).filter(Boolean)
-    : null;
+  const rawOrigin = process.env.CLIENT_ORIGIN ? process.env.CLIENT_ORIGIN.trim() : '';
+  const allowAllOrigins = !rawOrigin || rawOrigin === '*';
+  const allowedOrigins = allowAllOrigins
+    ? null
+    : rawOrigin
+        .split(',')
+        .map((s) => s.trim().replace(/\/+$/, ''))
+        .filter(Boolean);
+
   app.use(
     cors({
       origin(origin, callback) {
-        // Allow requests with no origin (mobile apps / curl) or Capacitor WebView origins
+        const normalized = origin ? origin.replace(/\/+$/, '') : '';
+        // Allow requests with no origin (mobile apps / curl), wildcard, configured frontends, or Capacitor origins
         if (
           !origin ||
-          !allowedOrigins ||
-          allowedOrigins.includes(origin) ||
-          origin === 'capacitor://localhost' ||
-          origin === 'https://localhost' ||
-          origin === 'http://localhost'
+          allowAllOrigins ||
+          allowedOrigins.includes(normalized) ||
+          normalized === 'capacitor://localhost' ||
+          normalized === 'https://localhost' ||
+          normalized === 'http://localhost'
         ) {
           return callback(null, true);
         }
@@ -43,8 +50,12 @@ export function createApp() {
   );
   app.use(express.json({ limit: '1mb' }));
 
+  app.get('/', (req, res) => {
+    res.json({ status: 'ok', service: 'Samartha Bricks ERP API' });
+  });
+
   app.get('/api/health', (req, res) => {
-    res.json({ status: 'ok', service: 'smartbrick-erp-api' });
+    res.json({ status: 'ok', service: 'samartha-bricks-erp-api' });
   });
 
   app.get('/api/request-key', requireAuth, (req, res) => {

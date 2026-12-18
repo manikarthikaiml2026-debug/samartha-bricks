@@ -3,4 +3,10 @@ node_modules/
 dist/
 .DS_Store
 .local-mongo-data/
+client/android/.gradle/
+client/android/app/build/
+client/android/build/
+client/android/local.properties
+*.apk
+
 

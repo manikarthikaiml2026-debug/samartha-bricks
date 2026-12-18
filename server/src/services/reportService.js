@@ -58,6 +58,8 @@ export async function getDailyDetails(dateInput) {
   let salesTotalBill = new Decimal(0);
   let salesAmountReceived = new Decimal(0);
   let salesCreditCreated = new Decimal(0);
+  let salesFourInch = 0;
+  let salesSixInch = 0;
   const formattedSales = sales.map((s) => {
     const bill = roundMoney(s.totalBill);
     const recv = roundMoney(s.amountReceived || 0);
@@ -65,6 +67,10 @@ export async function getDailyDetails(dateInput) {
     salesTotalBill = salesTotalBill.plus(bill);
     salesAmountReceived = salesAmountReceived.plus(recv);
     if (bal.gt(0)) salesCreditCreated = salesCreditCreated.plus(bal);
+    for (const item of s.items || []) {
+      if (item.brickType === '4-inch') salesFourInch += item.quantity || 0;
+      if (item.brickType === '6-inch') salesSixInch += item.quantity || 0;
+    }
     return {
       ...s,
       saleBalance: moneyStr(bal),
@@ -145,6 +151,9 @@ export async function getDailyDetails(dateInput) {
       totalBill: moneyStr(salesTotalBill),
       amountReceived: moneyStr(salesAmountReceived),
       creditCreated: moneyStr(salesCreditCreated),
+      fourInchSold: salesFourInch,
+      sixInchSold: salesSixInch,
+      totalBricksSold: salesFourInch + salesSixInch,
     },
     expenses: {
       business: businessExpenses,
@@ -453,6 +462,9 @@ export async function getDashboardData({
       totalSalesValue: daily.sales.totalBill,
       amountReceivedToday: daily.sales.amountReceived,
       creditCreatedToday: daily.sales.creditCreated,
+      fourInchSold: daily.sales.fourInchSold,
+      sixInchSold: daily.sales.sixInchSold,
+      totalBricksSold: daily.sales.totalBricksSold,
       count: daily.sales.entries.length,
     },
     todaysInformation: {
@@ -466,6 +478,7 @@ export async function getDashboardData({
       businessExpensesTotal: daily.expenses.businessTotal,
       transportExpensesTotal: daily.expenses.transportTotal,
       ownerExpensesTotal: daily.expenses.ownerTotal,
+      totalExpensesToday: daily.expenses.totalExpenses,
     },
     customerOutstanding: {
       totalOutstanding: customerSummary.totalCustomerOutstanding,

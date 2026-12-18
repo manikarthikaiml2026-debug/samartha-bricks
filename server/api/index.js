@@ -1,6 +1,7 @@
-import { connectDB } from '../server/src/config/db.js';
-import { ensureAdminAndDefaults } from '../server/src/services/settingsService.js';
-import { createApp } from '../server/src/app.js';
+import 'dotenv/config';
+import { connectDB } from '../src/config/db.js';
+import { ensureAdminAndDefaults } from '../src/services/settingsService.js';
+import { createApp } from '../src/app.js';
 
 const app = createApp();
 let readyPromise = null;

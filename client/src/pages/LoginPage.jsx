@@ -25,7 +25,7 @@ export function LoginPage() {
     <div className="login-page">
       <div className="login-card anim-pop">
         <div className="row" style={{ marginBottom: 18 }}>
-          <div className="erp-brand-mark brand-mark-lg">SB</div>
+          <img src="/logo.png" alt={branding.businessName} className="brand-logo-img brand-logo-lg" />
           <div>
             <h1 style={{ margin: 0, fontSize: 21, letterSpacing: '-0.02em' }}>
               {branding.businessName}

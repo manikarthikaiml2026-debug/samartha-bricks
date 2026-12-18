@@ -1,59 +1,32 @@
-# SmartBrick ERP
+# Samartha Bricks ERP
 
-Full-stack cement brick manufacturing ERP built with **React (Vite)**, **Node.js (Express)**, and **MongoDB (Mongoose)**, implementing the SmartBrick ERP v10–v15 business rules and designed mobile-first for future Android/iOS conversion via Capacitor or PWA.
+Full-stack cement brick manufacturing ERP built with **React (Vite)** in `client/` and **Node.js (Express) + MongoDB (Mongoose)** in `server/`. All configuration, `package.json`, `vercel.json`, and `.env` files live strictly inside `client/` and `server/` so they deploy as **two separate Vercel projects**.
 
-## Project Structure
+## Folder Structure
 
-- `server/` — Node.js + Express REST API, Mongoose models, Decimal (`ROUND_HALF_UP`) accounting services, ACID transaction wrapper, and integration tests.
-- `client/` — Responsive React frontend (`vite`) with PWA manifest and configurable `VITE_API_URL`.
+- `server/` — Backend API (`package.json`, `vercel.json`, `api/index.js`, `.env`, `.env.example`, `src/`, `tests/`)
+- `client/` — React Frontend (`package.json`, `vercel.json`, `.env`, `.env.example`, `src/`, `public/`)
 
-## Setup & Running Locally
+## Deploying Separately on Vercel
 
-### 1. Configure MongoDB Atlas (or Local MongoDB)
+### 1. Deploy Backend (`server/`)
+1. Import this repo in Vercel and set **Root Directory** to `server`.
+2. Add Environment Variables in Vercel (matching `server/.env.example`):
+   - `MONGODB_URI` — your MongoDB Atlas connection string
+   - `JWT_SECRET` — strong random secret
+   - `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`
+   - `CLIENT_ORIGIN` — your deployed frontend URL (e.g. `https://samartha-bricks.vercel.app`)
+3. Deploy — note your backend URL (e.g. `https://samartha-bricks-api.vercel.app`).
 
-Edit `server/.env` and set `MONGODB_URI` to your MongoDB Atlas connection string:
+### 2. Deploy Frontend (`client/`)
+1. Import this repo as a second Vercel project and set **Root Directory** to `client`.
+2. Add Environment Variable in Vercel (or edit `client/.env` before deploying):
+   - `VITE_API_URL=https://samartha-bricks-api.vercel.app/api`
+3. Deploy — then add the resulting frontend URL to `CLIENT_ORIGIN` in the backend Vercel project (and redeploy backend if changed).
 
-```env
-PORT=5000
-MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/smartbrick_erp_prod?retryWrites=true&w=majority
-JWT_SECRET=change-this-to-a-long-random-secret-in-production
-ADMIN_NAME=Admin
-ADMIN_EMAIL=admin@smartbrick.com
-ADMIN_PASSWORD=Admin@12345
-CLIENT_ORIGIN=http://localhost:5173
-```
+## Running Locally
 
-### 2. Start Backend API
-
-```powershell
-cd server
-npm.cmd run dev
-```
-
-### 3. Start React Frontend
-
-```powershell
-cd client
-npm.cmd run dev
-```
-
-Open `http://localhost:5173` and sign in with the seeded Admin account (`admin@smartbrick.com` / `Admin@12345`, then update your password in **Settings & Opening**).
-
-## Verification
-
-- Backend unit & integration tests (using `MongoMemoryReplSet` with multi-document transactions):
-  ```powershell
-  cd server
-  npm.cmd test
-  ```
-- Frontend production build:
-  ```powershell
-  cd client
-  npm.cmd run build
-  ```
-
-## Converting to Mobile App Later (Capacitor)
-
-1. Point `client/.env` (`VITE_API_URL`) to your deployed HTTPS backend URL.
-2. Build `client` (`npm.cmd run build`).
-3. Install `@capacitor/core` and `@capacitor/cli`, run `npx cap init` with `webDir: "dist"`, and `npx cap add android` / `ios`.
+- **Backend:** `cd server; npm.cmd run dev:local` (or `npm.cmd run dev` with MongoDB Atlas in `server/.env`)
+- **Frontend:** `cd client; npm.cmd run dev` (uses `VITE_API_URL=/api` in `client/.env`)
+- **Tests:** `cd server; npm.cmd test`
+- **Build:** `cd client; npm.cmd run build`

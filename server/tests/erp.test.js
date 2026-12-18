@@ -425,6 +425,9 @@ test('5. Labour linked expense, Expense separation, Cash Book, P&L, and Dashboar
     .set('Authorization', `Bearer ${token}`);
   assert.equal(dashRes.status, 200);
   assert.equal(dashRes.body.cashBook, undefined);
+  assert.equal(dashRes.body.todaysSales.sixInchSold, 250);
+  assert.equal(dashRes.body.todaysSales.fourInchSold, 100);
+  assert.equal(dashRes.body.todaysInformation.totalExpensesToday, '5600.00');
   assert.ok(dashRes.body.stock);
   assert.ok(dashRes.body.businessPerformance);
   assert.ok(Array.isArray(dashRes.body.trends));

@@ -100,17 +100,21 @@ export function ExpensesPage() {
 
       {/* Category Totals */}
       {summary && (
-        <div className="grid grid-3">
+        <div className="grid grid-4 dashboard-kpi-grid">
           <div className="card">
-            <div className="stat-label">Business Expenses (In Business P&amp;L)</div>
+            <div className="stat-label">Total Expenses (All)</div>
+            <div className="stat-value text-red">{formatINR(summary.grandTotal)}</div>
+          </div>
+          <div className="card">
+            <div className="stat-label">Business Expenses (In P&amp;L)</div>
             <div className="stat-value text-blue">{formatINR(summary.businessTotal)}</div>
           </div>
           <div className="card">
-            <div className="stat-label">Transport Expenses (In Transport P&amp;L)</div>
+            <div className="stat-label">Transport Expenses (Transport P&amp;L)</div>
             <div className="stat-value text-amber">{formatINR(summary.transportTotal)}</div>
           </div>
           <div className="card">
-            <div className="stat-label">Owner Expenses / Withdrawals (Personal)</div>
+            <div className="stat-label">Owner Withdrawals (Personal)</div>
             <div className="stat-value">{formatINR(summary.ownerTotal)}</div>
           </div>
         </div>
@@ -286,6 +290,13 @@ export function ExpensesPage() {
                     </tr>
                   );
                 })
+              )}
+              {expenses.length > 0 && summary && (
+                <tr className="total-row">
+                  <td colSpan={4}>Total Expenses ({expenses.length} entries)</td>
+                  <td className="num text-red">{formatINR(summary.grandTotal)}</td>
+                  <td></td>
+                </tr>
               )}
             </tbody>
           </table>

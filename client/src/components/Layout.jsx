@@ -77,7 +77,7 @@ export function Layout({ children }) {
 
       <aside className={`erp-sidebar ${sidebarOpen ? 'open' : ''}`}>
         <div className="erp-brand">
-          <div className="erp-brand-mark">SB</div>
+          <img src="/logo.png" alt={branding.businessName} className="brand-logo-img" />
           <div className="erp-brand-text" style={{ flex: 1 }}>
             <h1>{branding.businessName}</h1>
             <span>{servingLabel}</span>
