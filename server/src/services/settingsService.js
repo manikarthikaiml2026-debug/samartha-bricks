@@ -8,16 +8,25 @@ export async function ensureAdminAndDefaults() {
   const password = process.env.ADMIN_PASSWORD || 'Admin@12345';
   const name = process.env.ADMIN_NAME || 'Admin';
 
-  const existingAdmin = await User.findOne({ email }).lean();
+  const existingAdmin = await User.collection.findOne({ email });
   if (!existingAdmin) {
     await User.create({ name, email, password, role: 'ADMIN' });
-  } else if (!existingAdmin.password || existingAdmin.passwordHash) {
-    // Convert any existing hashed password record to plaintext password in the database
-    await User.updateOne(
+  } else if (!existingAdmin.password || existingAdmin.passwordHash !== undefined) {
+    // Use native collection driver so Mongoose strict mode does not strip $unset for passwordHash
+    await User.collection.updateOne(
       { _id: existingAdmin._id },
-      { $set: { password }, $unset: { passwordHash: 1 } }
+      {
+        $set: { password: existingAdmin.password || password, updatedAt: new Date() },
+        $unset: { passwordHash: '' },
+      }
     );
   }
+
+  // Ensure no user document retains a legacy passwordHash field
+  await User.collection.updateMany(
+    { passwordHash: { $exists: true } },
+    { $unset: { passwordHash: '' } }
+  );
 
   await Settings.findOneAndUpdate(
     { key: 'GLOBAL' },
