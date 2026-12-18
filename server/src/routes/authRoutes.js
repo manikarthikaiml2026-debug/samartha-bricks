@@ -1,5 +1,4 @@
 import express from 'express';
-import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { User } from '../models/User.js';
 import { requireAuth } from '../middleware/auth.js';
@@ -31,8 +30,7 @@ router.post(
     if (!user) {
       return res.status(401).json({ error: 'Invalid email or password' });
     }
-    const ok = await bcrypt.compare(password, user.passwordHash);
-    if (!ok) {
+    if (password !== user.password) {
       return res.status(401).json({ error: 'Invalid email or password' });
     }
     const secret = process.env.JWT_SECRET || 'smartbrick-dev-secret';
@@ -70,11 +68,10 @@ router.put(
         .json({ error: 'Current password and new password (min 6 chars) are required' });
     }
     const user = await User.findById(req.user._id);
-    const ok = await bcrypt.compare(String(currentPassword), user.passwordHash);
-    if (!ok) {
+    if (String(currentPassword) !== user.password) {
       return res.status(400).json({ error: 'Current password is incorrect' });
     }
-    user.passwordHash = await bcrypt.hash(String(newPassword), 10);
+    user.password = String(newPassword);
     await user.save();
     res.json({ message: 'Password updated successfully' });
   })

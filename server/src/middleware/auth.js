@@ -10,7 +10,7 @@ export async function requireAuth(req, res, next) {
     }
     const secret = process.env.JWT_SECRET || 'smartbrick-dev-secret';
     const payload = jwt.verify(token, secret);
-    const user = await User.findById(payload.sub).select('-passwordHash').lean();
+    const user = await User.findById(payload.sub).select('-password -passwordHash').lean();
     if (!user) {
       return res.status(401).json({ error: 'Invalid or expired session' });
     }

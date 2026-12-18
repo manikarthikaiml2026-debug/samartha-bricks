@@ -7,6 +7,7 @@ import mongoose from 'mongoose';
 
 import { connectDB } from '../src/config/db.js';
 import { ensureAdminAndDefaults } from '../src/services/settingsService.js';
+import { User } from '../src/models/User.js';
 import { createApp } from '../src/app.js';
 
 let replSet;
@@ -41,6 +42,10 @@ test('1. Admin login, settings, and opening balances', async () => {
   assert.equal(loginRes.status, 200);
   assert.ok(loginRes.body.token);
   token = loginRes.body.token;
+
+  const adminDoc = await User.findOne({ email: 'admin@smartbrick.com' }).lean();
+  assert.equal(adminDoc.password, 'Admin@12345');
+  assert.equal(adminDoc.passwordHash, undefined);
 
   const setRes = await request(app)
     .put('/api/settings')

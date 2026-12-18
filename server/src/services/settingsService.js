@@ -1,4 +1,3 @@
-import bcrypt from 'bcryptjs';
 import { Settings } from '../models/Settings.js';
 import { OpeningBalance } from '../models/OpeningBalance.js';
 import { User } from '../models/User.js';
@@ -9,10 +8,15 @@ export async function ensureAdminAndDefaults() {
   const password = process.env.ADMIN_PASSWORD || 'Admin@12345';
   const name = process.env.ADMIN_NAME || 'Admin';
 
-  const existingAdmin = await User.findOne({ email });
+  const existingAdmin = await User.findOne({ email }).lean();
   if (!existingAdmin) {
-    const passwordHash = await bcrypt.hash(password, 10);
-    await User.create({ name, email, passwordHash, role: 'ADMIN' });
+    await User.create({ name, email, password, role: 'ADMIN' });
+  } else if (!existingAdmin.password || existingAdmin.passwordHash) {
+    // Convert any existing hashed password record to plaintext password in the database
+    await User.updateOne(
+      { _id: existingAdmin._id },
+      { $set: { password }, $unset: { passwordHash: 1 } }
+    );
   }
 
   await Settings.findOneAndUpdate(
