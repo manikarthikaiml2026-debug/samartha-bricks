@@ -23,6 +23,13 @@ async function ensureReady() {
 }
 
 export default async function handler(req, res) {
-  await ensureReady();
-  return app(req, res);
+  try {
+    await ensureReady();
+    return app(req, res);
+  } catch (err) {
+    console.error('Vercel handler startup error:', err);
+    return res.status(500).json({
+      error: err?.message || 'Backend initialization failed',
+    });
+  }
 }
