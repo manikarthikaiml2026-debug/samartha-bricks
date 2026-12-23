@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/authStore';
+import { getApiBase, setApiBase } from '../api/client';
 
 export function LoginPage() {
   const { login, branding } = useAuth();
@@ -7,12 +8,17 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [showServerCfg, setShowServerCfg] = useState(false);
+  const [serverUrl, setServerUrl] = useState(() => getApiBase());
 
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
     setBusy(true);
     try {
+      if (showServerCfg) {
+        setApiBase(serverUrl);
+      }
       await login(email, password);
     } catch (err) {
       setError(err.message || 'Login failed');
@@ -71,6 +77,32 @@ export function LoginPage() {
             {busy ? 'Signing in...' : 'Sign In to Dashboard'}
           </button>
         </form>
+
+        <div style={{ marginTop: 14, textAlign: 'center' }}>
+          <button
+            type="button"
+            className="btn btn-sm btn-outline"
+            style={{ border: 'none', fontSize: 11.5, color: 'var(--text-light)' }}
+            onClick={() => setShowServerCfg((v) => !v)}
+          >
+            {showServerCfg ? 'Hide Server URL' : 'Server Connection Settings'}
+          </button>
+        </div>
+
+        {showServerCfg && (
+          <div className="field" style={{ marginTop: 8 }}>
+            <label>Backend API URL (e.g. https://your-api.vercel.app/api)</label>
+            <input
+              type="text"
+              value={serverUrl}
+              onChange={(e) => {
+                setServerUrl(e.target.value);
+                setApiBase(e.target.value);
+              }}
+              placeholder="/api"
+            />
+          </div>
+        )}
       </div>
     </div>
   );

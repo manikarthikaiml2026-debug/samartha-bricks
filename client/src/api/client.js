@@ -1,4 +1,15 @@
-const API_BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
+const DEFAULT_API_BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
+
+export function getApiBase() {
+  const custom = localStorage.getItem('samartha_api_url');
+  return (custom || DEFAULT_API_BASE).replace(/\/+$/, '');
+}
+
+export function setApiBase(url) {
+  const clean = String(url || '').trim().replace(/\/+$/, '');
+  if (clean) localStorage.setItem('samartha_api_url', clean);
+  else localStorage.removeItem('samartha_api_url');
+}
 
 export function getToken() {
   return localStorage.getItem('smartbrick_token');
@@ -23,7 +34,7 @@ async function request(path, options = {}) {
     ...(options.headers || {}),
   };
 
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await fetch(`${getApiBase()}${path}`, {
     ...options,
     headers,
   });
