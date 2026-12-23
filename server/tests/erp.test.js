@@ -8,7 +8,10 @@ import mongoose from 'mongoose';
 import { connectDB } from '../src/config/db.js';
 import { ensureAdminAndDefaults } from '../src/services/settingsService.js';
 import { User } from '../src/models/User.js';
+import { getTodayIso } from '../src/utils/dates.js';
 import { createApp } from '../src/app.js';
+
+const TODAY = getTodayIso();
 
 let replSet;
 let app;
@@ -99,7 +102,7 @@ test('1. Admin login, settings, and opening balances', async () => {
 test('2. Procurement, idempotency (v14/v15), cement stock & supplier ledger', async () => {
   const reqKey = keyHex();
   const payload = {
-    purchaseDate: '2026-12-18',
+    purchaseDate: TODAY,
     supplierMode: 'new',
     newSupplier: {
       name: 'Jayshree Crusher',
@@ -166,7 +169,7 @@ test('2. Procurement, idempotency (v14/v15), cement stock & supplier ledger', as
     .set('Authorization', `Bearer ${token}`)
     .send({
       supplierId,
-      paymentDate: '2026-12-18',
+      paymentDate: TODAY,
       amount: '29625',
       account: 'Bank',
       createRequestKey: keyHex(),
@@ -186,7 +189,7 @@ test('3. Production calculation, cement shortage block, historical bricksPerPunc
     .post('/api/production')
     .set('Authorization', `Bearer ${token}`)
     .send({
-      productionDate: '2026-12-18',
+      productionDate: TODAY,
       brickType: '6-inch',
       punches: 100,
       cementBagsUsed: 121,
@@ -199,7 +202,7 @@ test('3. Production calculation, cement shortage block, historical bricksPerPunc
     .post('/api/production')
     .set('Authorization', `Bearer ${token}`)
     .send({
-      productionDate: '2026-12-18',
+      productionDate: TODAY,
       brickType: '6-inch',
       punches: 300,
       cementBagsUsed: 35,
@@ -214,7 +217,7 @@ test('3. Production calculation, cement shortage block, historical bricksPerPunc
     .post('/api/production')
     .set('Authorization', `Bearer ${token}`)
     .send({
-      productionDate: '2026-12-18',
+      productionDate: TODAY,
       brickType: '4-inch',
       punches: 60,
       cementBagsUsed: 10,
@@ -255,7 +258,7 @@ test('3. Production calculation, cement shortage block, historical bricksPerPunc
 test('4. Sales, integer invoiceNo, idempotency, FIFO customer ledger, edit/delete', async () => {
   const saleKey = keyHex();
   const salePayload = {
-    saleDate: '2026-12-18',
+    saleDate: TODAY,
     customerMode: 'new',
     newCustomer: { name: 'Ramesh', mobile: '9123456789', village: 'Kothapalli' },
     items: [
@@ -292,7 +295,7 @@ test('4. Sales, integer invoiceNo, idempotency, FIFO customer ledger, edit/delet
     .post('/api/sales')
     .set('Authorization', `Bearer ${token}`)
     .send({
-      saleDate: '2026-12-18',
+      saleDate: TODAY,
       customerMode: 'existing',
       customerId,
       items: [{ brickType: '6-inch', quantity: 250, rate: '34' }],
@@ -309,7 +312,7 @@ test('4. Sales, integer invoiceNo, idempotency, FIFO customer ledger, edit/delet
     .set('Authorization', `Bearer ${token}`)
     .send({
       customerId,
-      paymentDate: '2026-12-18',
+      paymentDate: TODAY,
       amount: '8000',
       account: 'Bank',
     });
@@ -328,7 +331,7 @@ test('4. Sales, integer invoiceNo, idempotency, FIFO customer ledger, edit/delet
     .post('/api/sales')
     .set('Authorization', `Bearer ${token}`)
     .send({
-      saleDate: '2026-12-18',
+      saleDate: TODAY,
       customerMode: 'existing',
       customerId,
       items: [{ brickType: '6-inch', quantity: 50000, rate: '34' }],
@@ -366,7 +369,7 @@ test('5. Labour linked expense, Expense separation, Cash Book, P&L, and Dashboar
     .send({
       labourerId,
       type: 'ADVANCE',
-      transactionDate: '2026-12-18',
+      transactionDate: TODAY,
       amount: '2000',
       account: 'Cash',
     });
@@ -380,7 +383,7 @@ test('5. Labour linked expense, Expense separation, Cash Book, P&L, and Dashboar
     .send({
       labourerId,
       type: 'PAYMENT',
-      transactionDate: '2026-12-18',
+      transactionDate: TODAY,
       amount: '500',
       account: 'Cash',
     });
@@ -396,7 +399,7 @@ test('5. Labour linked expense, Expense separation, Cash Book, P&L, and Dashboar
     .post('/api/expenses')
     .set('Authorization', `Bearer ${token}`)
     .send({
-      expenseDate: '2026-12-18',
+      expenseDate: TODAY,
       category: 'TRANSPORT',
       amount: '600',
       account: 'Cash',
@@ -406,7 +409,7 @@ test('5. Labour linked expense, Expense separation, Cash Book, P&L, and Dashboar
     .post('/api/expenses')
     .set('Authorization', `Bearer ${token}`)
     .send({
-      expenseDate: '2026-12-18',
+      expenseDate: TODAY,
       category: 'OWNER',
       amount: '3000',
       account: 'Bank',
@@ -421,7 +424,7 @@ test('5. Labour linked expense, Expense separation, Cash Book, P&L, and Dashboar
   // Net Profit = 4000 - 2000 = 2000.00
   // Transport Profit = 1500 - 600 = 900.00
   const pnlRes = await request(app)
-    .get('/api/reports/pnl?period=daily&date=2026-12-18')
+    .get(`/api/reports/pnl?period=daily&date=${TODAY}`)
     .set('Authorization', `Bearer ${token}`);
   assert.equal(pnlRes.status, 200);
   assert.equal(pnlRes.body.businessPnL.salesRevenue, '9500.00');
