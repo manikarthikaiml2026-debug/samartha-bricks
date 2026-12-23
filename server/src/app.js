@@ -2,7 +2,10 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import crypto from 'crypto';
+import mongoose from 'mongoose';
 
+import { connectDB } from './config/db.js';
+import { ensureAdminAndDefaults } from './services/settingsService.js';
 import authRoutes from './routes/authRoutes.js';
 import settingsRoutes from './routes/settingsRoutes.js';
 import productionRoutes from './routes/productionRoutes.js';
@@ -50,12 +53,49 @@ export function createApp() {
   );
   app.use(express.json({ limit: '1mb' }));
 
-  app.get('/', (req, res) => {
-    res.json({ status: 'ok', service: 'Samartha Bricks ERP API' });
+  let dbInitPromise = null;
+  async function ensureDbReady() {
+    if (mongoose.connection.readyState === 1) return;
+    if (!dbInitPromise) {
+      dbInitPromise = (async () => {
+        if (!process.env.MONGODB_URI) {
+          throw new Error('MONGODB_URI environment variable is not configured');
+        }
+        await connectDB(process.env.MONGODB_URI);
+        await ensureAdminAndDefaults();
+      })().catch((err) => {
+        dbInitPromise = null;
+        throw err;
+      });
+    }
+    return dbInitPromise;
+  }
+
+  app.get('/', async (req, res) => {
+    try {
+      await ensureDbReady();
+      res.json({ status: 'ok', service: 'Samartha Bricks ERP API', db: 'connected' });
+    } catch (err) {
+      res.status(500).json({ status: 'error', service: 'Samartha Bricks ERP API', error: err.message });
+    }
   });
 
-  app.get('/api/health', (req, res) => {
-    res.json({ status: 'ok', service: 'samartha-bricks-erp-api' });
+  app.get('/api/health', async (req, res) => {
+    try {
+      await ensureDbReady();
+      res.json({ status: 'ok', service: 'samartha-bricks-erp-api', db: 'connected' });
+    } catch (err) {
+      res.status(500).json({ status: 'error', service: 'samartha-bricks-erp-api', error: err.message });
+    }
+  });
+
+  app.use('/api', async (req, res, next) => {
+    try {
+      await ensureDbReady();
+      next();
+    } catch (err) {
+      res.status(500).json({ error: err?.message || 'Database connection failed' });
+    }
   });
 
   app.get('/api/request-key', requireAuth, (req, res) => {
@@ -91,3 +131,6 @@ export function createApp() {
 
   return app;
 }
+
+const app = createApp();
+export default app;
