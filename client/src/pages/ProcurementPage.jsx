@@ -26,7 +26,8 @@ export function ProcurementPage() {
   const [supplierMode, setSupplierMode] = useState('existing');
   const [supplierId, setSupplierId] = useState('');
   const [newSupplier, setNewSupplier] = useState({ name: '', mobile: '', addressVillage: '' });
-  const [lines, setLines] = useState([{ material: 'Cement', quantity: '', rate: '' }]);
+  const [lines, setLines] = useState([{ material: 'Cement', quantity: '', rate: '', amount: '' }]);
+  const [customTotalAmount, setCustomTotalAmount] = useState(null);
   const [amountPaid, setAmountPaid] = useState('0');
   const [paymentAccount, setPaymentAccount] = useState('Cash');
   const [notes, setNotes] = useState('');
@@ -50,11 +51,17 @@ export function ProcurementPage() {
 
   const computedLines = lines.map((l) => {
     const meta = MATERIAL_OPTIONS.find((m) => m.material === l.material) || MATERIAL_OPTIONS[0];
-    const amt = Math.round((Number(l.quantity) || 0) * (Number(l.rate) || 0) * 100) / 100;
+    const autoAmt = Math.round((Number(l.quantity) || 0) * (Number(l.rate) || 0) * 100) / 100;
+    const amt =
+      l.amount !== '' && l.amount !== undefined ? Number(l.amount) || 0 : autoAmt;
     return { ...l, unit: meta.unit, step: meta.step, amount: amt };
   });
 
-  const totalAmount = Math.round(computedLines.reduce((s, l) => s + l.amount, 0) * 100) / 100;
+  const autoTotalAmount = Math.round(computedLines.reduce((s, l) => s + l.amount, 0) * 100) / 100;
+  const totalAmount =
+    customTotalAmount !== null && customTotalAmount !== ''
+      ? Number(customTotalAmount) || 0
+      : autoTotalAmount;
   const paidNum = Number(amountPaid) || 0;
   const newPayable = Math.round((totalAmount - paidNum) * 100) / 100;
 
@@ -65,7 +72,8 @@ export function ProcurementPage() {
     setSupplierMode('existing');
     setSupplierId('');
     setNewSupplier({ name: '', mobile: '', addressVillage: '' });
-    setLines([{ material: 'Cement', quantity: '', rate: '' }]);
+    setLines([{ material: 'Cement', quantity: '', rate: '', amount: '' }]);
+    setCustomTotalAmount(null);
     setAmountPaid('0');
     setPaymentAccount('Cash');
     setNotes('');
@@ -81,7 +89,12 @@ export function ProcurementPage() {
         material: l.material,
         quantity: String(l.quantity),
         rate: String(l.rate),
+        amount: String(l.amount),
       }))
+    );
+    const linesSum = p.lines.reduce((s, l) => s + (Number(l.amount) || 0), 0);
+    setCustomTotalAmount(
+      Math.abs((Number(p.totalAmount) || 0) - linesSum) > 0.009 ? String(p.totalAmount) : null
     );
     setAmountPaid(String(p.amountPaid));
     setPaymentAccount(p.paymentAccount || 'Cash');
@@ -106,7 +119,10 @@ export function ProcurementPage() {
           material: l.material,
           quantity: l.quantity,
           rate: l.rate,
+          amount: l.amount || undefined,
         })),
+        totalAmount:
+          customTotalAmount !== null && customTotalAmount !== '' ? customTotalAmount : undefined,
         amountPaid: amountPaid || '0',
         paymentAccount: paidNum > 0 ? paymentAccount : null,
         notes,
@@ -282,6 +298,7 @@ export function ProcurementPage() {
                           const next = [...lines];
                           next[idx].material = e.target.value;
                           setLines(next);
+                          setCustomTotalAmount(null);
                         }}
                       >
                         {MATERIAL_OPTIONS.map((m) => (
@@ -301,8 +318,14 @@ export function ProcurementPage() {
                         value={line.quantity}
                         onChange={(e) => {
                           const next = [...lines];
-                          next[idx].quantity = e.target.value;
+                          const qty = e.target.value;
+                          next[idx].quantity = qty;
+                          next[idx].amount =
+                            qty && next[idx].rate
+                              ? (Math.round((Number(qty) || 0) * (Number(next[idx].rate) || 0) * 100) / 100).toFixed(2)
+                              : '';
                           setLines(next);
+                          setCustomTotalAmount(null);
                         }}
                         placeholder={c.unit === 'TON' ? 'e.g. 27.5' : 'e.g. 720'}
                       />
@@ -317,21 +340,48 @@ export function ProcurementPage() {
                         value={line.rate}
                         onChange={(e) => {
                           const next = [...lines];
-                          next[idx].rate = e.target.value;
+                          const rate = e.target.value;
+                          next[idx].rate = rate;
+                          next[idx].amount =
+                            next[idx].quantity && rate
+                              ? (Math.round((Number(next[idx].quantity) || 0) * (Number(rate) || 0) * 100) / 100).toFixed(2)
+                              : '';
                           setLines(next);
+                          setCustomTotalAmount(null);
                         }}
                       />
                     </div>
                     <div className="field">
-                      <label>Line Amount</label>
-                      <input type="text" readOnly value={formatINR(c.amount)} />
+                      <label>Line Amount (Auto / Editable)</label>
+                      <input
+                        type="number"
+                        min="0.01"
+                        step="0.01"
+                        required
+                        value={line.amount}
+                        onChange={(e) => {
+                          const next = [...lines];
+                          const amt = e.target.value;
+                          next[idx].amount = amt;
+                          const q = Number(next[idx].quantity) || 0;
+                          if (q > 0 && Number(amt) > 0) {
+                            next[idx].rate = (Number(amt) / q).toFixed(2);
+                          }
+                          setLines(next);
+                          setCustomTotalAmount(null);
+                        }}
+                        placeholder="Auto-calculated"
+                      />
                     </div>
                     {lines.length > 1 && (
                       <div>
                         <button
                           type="button"
                           className="btn btn-sm btn-danger"
-                          onClick={() => setLines(lines.filter((_, i) => i !== idx))}
+                          onClick={() => {
+                            setLines(lines.filter((_, i) => i !== idx));
+                            setCustomTotalAmount(null);
+                          }}
                         >
                           <X size={14} /> Remove
                         </button>
@@ -345,8 +395,15 @@ export function ProcurementPage() {
 
           <div className="form-grid">
             <div className="field">
-              <label>Purchase Total</label>
-              <input type="text" readOnly value={formatINR(totalAmount)} />
+              <label>Purchase Total (Auto / Editable)</label>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                required
+                value={customTotalAmount !== null ? customTotalAmount : autoTotalAmount}
+                onChange={(e) => setCustomTotalAmount(e.target.value)}
+              />
             </div>
             <div className="field">
               <label>Amount Paid at Purchase (0 = Credit)</label>
@@ -368,8 +425,18 @@ export function ProcurementPage() {
               </div>
             )}
             <div className="field">
-              <label>New Supplier Payable</label>
-              <input type="text" readOnly value={formatINR(newPayable)} />
+              <label>New Supplier Payable (Auto / Editable)</label>
+              <input
+                type="number"
+                step="0.01"
+                value={newPayable}
+                onChange={(e) => {
+                  const bal = Number(e.target.value) || 0;
+                  const paid = Math.max(0, Math.round((totalAmount - bal) * 100) / 100);
+                  setAmountPaid(String(paid));
+                }}
+                style={{ color: newPayable > 0 ? 'var(--amber)' : 'var(--green)', fontWeight: 700 }}
+              />
             </div>
           </div>
 

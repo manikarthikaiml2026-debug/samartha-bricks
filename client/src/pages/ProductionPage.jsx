@@ -14,6 +14,8 @@ export function ProductionPage() {
   const [productionDate, setProductionDate] = useState(getTodayLocalIso());
   const [brickType, setBrickType] = useState('6-inch');
   const [punches, setPunches] = useState('');
+  const [customBpp, setCustomBpp] = useState(null);
+  const [customTotalBricks, setCustomTotalBricks] = useState(null);
   const [cementBagsUsed, setCementBagsUsed] = useState('');
   const [totalLabour, setTotalLabour] = useState('');
   const [notes, setNotes] = useState('');
@@ -39,14 +41,20 @@ export function ProductionPage() {
     loadAll().catch((e) => setError(e.message));
   }, [period, brickFilter]);
 
-  const activeBpp =
+  const settingBpp =
     editingId && editingHistoricalBpp
       ? editingHistoricalBpp
       : brickType === '4-inch'
       ? settings.bricksPerPunch4Inch
       : settings.bricksPerPunch6Inch;
 
-  const calculatedTotal = (Number(punches) || 0) * activeBpp;
+  const activeBpp = customBpp !== null ? customBpp : String(settingBpp);
+  const calculatedTotal =
+    customTotalBricks !== null
+      ? customTotalBricks
+      : punches
+      ? String((Number(punches) || 0) * (Number(activeBpp) || 0))
+      : '';
 
   function resetForm() {
     setEditingId(null);
@@ -54,6 +62,8 @@ export function ProductionPage() {
     setProductionDate(getTodayLocalIso());
     setBrickType('6-inch');
     setPunches('');
+    setCustomBpp(null);
+    setCustomTotalBricks(null);
     setCementBagsUsed('');
     setTotalLabour('');
     setNotes('');
@@ -65,6 +75,8 @@ export function ProductionPage() {
     setProductionDate(entry.productionDate);
     setBrickType(entry.brickType);
     setPunches(String(entry.punches));
+    setCustomBpp(String(entry.bricksPerPunch));
+    setCustomTotalBricks(String(entry.totalBricks));
     setCementBagsUsed(String(entry.cementBagsUsed));
     setTotalLabour(String(entry.totalLabour));
     setNotes(entry.notes || '');
@@ -83,6 +95,8 @@ export function ProductionPage() {
         productionDate,
         brickType,
         punches: Number(punches),
+        bricksPerPunch: Number(activeBpp),
+        totalBricks: Number(calculatedTotal),
         cementBagsUsed: Number(cementBagsUsed),
         totalLabour: Number(totalLabour),
         notes,
@@ -177,6 +191,8 @@ export function ProductionPage() {
                 onChange={(e) => {
                   setBrickType(e.target.value);
                   setEditingHistoricalBpp(null);
+                  setCustomBpp(null);
+                  setCustomTotalBricks(null);
                 }}
               >
                 <option value="6-inch">6-inch Bricks</option>
@@ -185,8 +201,18 @@ export function ProductionPage() {
             </div>
 
             <div className="field">
-              <label>Bricks per Punch (from Settings)</label>
-              <input type="number" readOnly value={activeBpp} />
+              <label>Bricks per Punch (Editable)</label>
+              <input
+                type="number"
+                min="1"
+                step="1"
+                required
+                value={activeBpp}
+                onChange={(e) => {
+                  setCustomBpp(e.target.value);
+                  setCustomTotalBricks(null);
+                }}
+              />
             </div>
 
             <div className="field">
@@ -198,13 +224,24 @@ export function ProductionPage() {
                 required
                 placeholder="e.g. 300"
                 value={punches}
-                onChange={(e) => setPunches(e.target.value)}
+                onChange={(e) => {
+                  setPunches(e.target.value);
+                  setCustomTotalBricks(null);
+                }}
               />
             </div>
 
             <div className="field">
-              <label>Total Bricks Produced (Auto)</label>
-              <input type="text" readOnly value={formatNum(calculatedTotal)} />
+              <label>Total Bricks Produced (Auto / Editable)</label>
+              <input
+                type="number"
+                min="1"
+                step="1"
+                required
+                placeholder="Auto-calculated"
+                value={calculatedTotal}
+                onChange={(e) => setCustomTotalBricks(e.target.value)}
+              />
             </div>
 
             <div className="field">

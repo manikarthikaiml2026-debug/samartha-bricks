@@ -471,3 +471,75 @@ test('5. Labour linked expense, Expense separation, Cash Book, P&L, and Dashboar
   assert.ok(Array.isArray(dashRes.body.trends));
   assert.ok(Array.isArray(dashRes.body.alerts));
 });
+
+test('6. Manual post-calculation overrides on Production totalBricks and Sales brickTotal/totalBill', async () => {
+  // Production with custom totalBricks override (100 * 5 = 500 auto, overridden to 495)
+  const prodRes = await request(app)
+    .post('/api/production')
+    .set('Authorization', `Bearer ${token}`)
+    .send({
+      productionDate: TODAY,
+      brickType: '6-inch',
+      punches: 100,
+      bricksPerPunch: 5,
+      totalBricks: 495,
+      cementBagsUsed: 1,
+      totalLabour: 2,
+    });
+  assert.equal(prodRes.status, 201);
+  assert.equal(prodRes.body.production.bricksPerPunch, 5);
+  assert.equal(prodRes.body.production.totalBricks, 495);
+
+  const delProd = await request(app)
+    .delete(`/api/production/${prodRes.body.production._id}`)
+    .set('Authorization', `Bearer ${token}`);
+  assert.equal(delProd.status, 200);
+
+  // Sales with custom totalBill override (250 * 34 = 8500 auto -> edited to 8400)
+  const custRes = await request(app)
+    .get('/api/customers')
+    .set('Authorization', `Bearer ${token}`);
+  const ramesh = custRes.body.customers.find((c) => c.mobile === '9123456789');
+  assert.ok(ramesh);
+
+  const saleKey = keyHex();
+  const sCustom = await request(app)
+    .post('/api/sales')
+    .set('Authorization', `Bearer ${token}`)
+    .send({
+      saleDate: TODAY,
+      customerMode: 'existing',
+      customerId: ramesh._id,
+      items: [{ brickType: '6-inch', quantity: 250, rate: '34' }],
+      transportAmount: '0',
+      totalBill: '8400',
+      amountReceived: '8400',
+      paymentAccount: 'Cash',
+      createRequestKey: saleKey,
+    });
+  assert.equal(sCustom.status, 201);
+  assert.equal(sCustom.body.sale.brickTotal, '8400.00');
+  assert.equal(sCustom.body.sale.totalBill, '8400.00');
+
+  // Update sale with brickTotal override (8300 + 200 transport = 8500)
+  const sUpd = await request(app)
+    .put(`/api/sales/${sCustom.body.sale._id}`)
+    .set('Authorization', `Bearer ${token}`)
+    .send({
+      saleDate: TODAY,
+      customerId: ramesh._id,
+      items: [{ brickType: '6-inch', quantity: 250, rate: '34' }],
+      brickTotal: '8300',
+      transportAmount: '200',
+      amountReceived: '8500',
+      paymentAccount: 'Cash',
+    });
+  assert.equal(sUpd.status, 200);
+  assert.equal(sUpd.body.sale.brickTotal, '8300.00');
+  assert.equal(sUpd.body.sale.totalBill, '8500.00');
+
+  const delSale = await request(app)
+    .delete(`/api/sales/${sCustom.body.sale._id}`)
+    .set('Authorization', `Bearer ${token}`);
+  assert.equal(delSale.status, 200);
+});

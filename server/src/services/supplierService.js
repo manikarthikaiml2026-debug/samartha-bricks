@@ -49,7 +49,10 @@ export function validateAndComputeLines(rawLines) {
     const allowDecimal = unit === 'TON';
     const qtyDec = parseQuantity(line.quantity, { allowDecimal, maxDecimals: 6 });
     const rateDec = parsePositiveMoney(line.rate, `Line ${idx + 1} rate`);
-    const amountDec = mulMoney(qtyDec, rateDec);
+    const amountDec =
+      line.amount !== undefined && line.amount !== null && line.amount !== ''
+        ? parsePositiveMoney(line.amount, `Line ${idx + 1} amount`)
+        : mulMoney(qtyDec, rateDec);
 
     return {
       material,
@@ -144,12 +147,30 @@ export async function createSupplier(payload) {
   });
 }
 
+function resolvePurchaseTotal(computedTotal, payload) {
+  const hasOverride =
+    payload.totalAmount !== undefined && payload.totalAmount !== null && payload.totalAmount !== '';
+  if (!hasOverride) {
+    return { hasOverride: false, totalAmount: computedTotal };
+  }
+  return {
+    hasOverride: true,
+    totalAmount: moneyStr(parseNonNegativeMoney(payload.totalAmount, 'Purchase total')),
+  };
+}
+
 export async function createPurchase(payload, actorId = null) {
   const createRequestKey = validateCreateRequestKey(
     payload.createRequestKey ?? payload.create_request_key
   );
   const purchaseDate = normalizeDateIso(payload.purchaseDate, true);
-  const { lines, canonicalLines, totalAmount } = validateAndComputeLines(payload.lines);
+  const { lines, canonicalLines, totalAmount: computedTotalAmount } = validateAndComputeLines(
+    payload.lines
+  );
+  const { hasOverride: hasTotalOverride, totalAmount } = resolvePurchaseTotal(
+    computedTotalAmount,
+    payload
+  );
   const amountPaidDec = parseNonNegativeMoney(payload.amountPaid ?? 0, 'Amount paid');
   const amountPaidStr = moneyStr(amountPaidDec);
   const paymentAccount = amountPaidDec.gt(0) ? validateAccount(payload.paymentAccount, true) : null;
@@ -194,6 +215,9 @@ export async function createPurchase(payload, actorId = null) {
     amountPaidStr,
     paymentAccount,
   });
+  if (hasTotalOverride) {
+    canonical.total_amount = totalAmount;
+  }
   const fingerprint = sha256Canonical(canonical);
 
   // Per v15: request-key check occurs BEFORE inline supplier creation
@@ -299,7 +323,8 @@ function sumCementBagsInLines(lines = []) {
 
 export async function updatePurchase(purchaseId, payload, actorId = null) {
   const purchaseDate = normalizeDateIso(payload.purchaseDate, true);
-  const { lines, totalAmount } = validateAndComputeLines(payload.lines);
+  const { lines, totalAmount: computedTotalAmount } = validateAndComputeLines(payload.lines);
+  const { totalAmount } = resolvePurchaseTotal(computedTotalAmount, payload);
   const amountPaidDec = parseNonNegativeMoney(payload.amountPaid ?? 0, 'Amount paid');
   const amountPaidStr = moneyStr(amountPaidDec);
   const paymentAccount = amountPaidDec.gt(0) ? validateAccount(payload.paymentAccount, true) : null;

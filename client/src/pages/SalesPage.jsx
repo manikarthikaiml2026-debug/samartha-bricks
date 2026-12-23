@@ -24,8 +24,10 @@ export function SalesPage() {
   const [selectedOutstanding, setSelectedOutstanding] = useState(null);
 
   const [newCustomer, setNewCustomer] = useState({ name: '', mobile: '', village: '' });
-  const [items, setItems] = useState([{ brickType: '6-inch', quantity: '', rate: '' }]);
+  const [items, setItems] = useState([{ brickType: '6-inch', quantity: '', rate: '', amount: '' }]);
+  const [customBrickTotal, setCustomBrickTotal] = useState(null);
   const [transportAmount, setTransportAmount] = useState('0');
+  const [customTotalBill, setCustomTotalBill] = useState(null);
   const [amountReceived, setAmountReceived] = useState('0');
   const [paymentAccount, setPaymentAccount] = useState('Cash');
   const [notes, setNotes] = useState('');
@@ -77,14 +79,26 @@ export function SalesPage() {
   const computedItems = items.map((row) => {
     const qty = Number(row.quantity) || 0;
     const rate = Number(row.rate) || 0;
+    const amt =
+      row.amount !== '' && row.amount !== undefined
+        ? Number(row.amount) || 0
+        : Math.round(qty * rate * 100) / 100;
     return {
       ...row,
-      amount: Math.round(qty * rate * 100) / 100,
+      amount: amt,
     };
   });
-  const brickTotal = computedItems.reduce((sum, r) => sum + r.amount, 0);
+  const autoBrickTotal = Math.round(computedItems.reduce((sum, r) => sum + r.amount, 0) * 100) / 100;
+  const brickTotal =
+    customBrickTotal !== null && customBrickTotal !== ''
+      ? Number(customBrickTotal) || 0
+      : autoBrickTotal;
   const transportNum = Number(transportAmount) || 0;
-  const totalBill = Math.round((brickTotal + transportNum) * 100) / 100;
+  const autoTotalBill = Math.round((brickTotal + transportNum) * 100) / 100;
+  const totalBill =
+    customTotalBill !== null && customTotalBill !== ''
+      ? Number(customTotalBill) || 0
+      : autoTotalBill;
   const receivedNum = Number(amountReceived) || 0;
   const saleBalance = Math.round((totalBill - receivedNum) * 100) / 100;
 
@@ -97,8 +111,10 @@ export function SalesPage() {
     setSelectedCustomer(null);
     setSelectedOutstanding(null);
     setNewCustomer({ name: '', mobile: '', village: '' });
-    setItems([{ brickType: '6-inch', quantity: '', rate: '' }]);
+    setItems([{ brickType: '6-inch', quantity: '', rate: '', amount: '' }]);
+    setCustomBrickTotal(null);
     setTransportAmount('0');
+    setCustomTotalBill(null);
     setAmountReceived('0');
     setPaymentAccount('Cash');
     setNotes('');
@@ -116,9 +132,18 @@ export function SalesPage() {
         brickType: it.brickType,
         quantity: String(it.quantity),
         rate: String(it.rate),
+        amount: String(it.amount),
       }))
     );
+    const itemsSum = s.items.reduce((sum, it) => sum + (Number(it.amount) || 0), 0);
+    setCustomBrickTotal(
+      Math.abs((Number(s.brickTotal) || 0) - itemsSum) > 0.009 ? String(s.brickTotal) : null
+    );
     setTransportAmount(String(s.transportAmount));
+    const expectedBill = (Number(s.brickTotal) || 0) + (Number(s.transportAmount) || 0);
+    setCustomTotalBill(
+      Math.abs((Number(s.totalBill) || 0) - expectedBill) > 0.009 ? String(s.totalBill) : null
+    );
     setAmountReceived(String(s.amountReceived));
     setPaymentAccount(s.paymentAccount || 'Cash');
     setNotes(s.notes || '');
@@ -142,8 +167,13 @@ export function SalesPage() {
           brickType: r.brickType,
           quantity: Number(r.quantity),
           rate: r.rate,
+          amount: r.amount || undefined,
         })),
+        brickTotal:
+          customBrickTotal !== null && customBrickTotal !== '' ? customBrickTotal : undefined,
         transportAmount: transportAmount || '0',
+        totalBill:
+          customTotalBill !== null && customTotalBill !== '' ? customTotalBill : undefined,
         amountReceived: amountReceived || '0',
         paymentAccount: receivedNum > 0 ? paymentAccount : null,
         notes,
@@ -345,7 +375,7 @@ export function SalesPage() {
                 type="button"
                 className="btn btn-sm btn-outline"
                 onClick={() =>
-                  setItems([...items, { brickType: '4-inch', quantity: '', rate: '' }])
+                  setItems([...items, { brickType: '4-inch', quantity: '', rate: '', amount: '' }])
                 }
               >
                 <Plus size={14} /> Add Brick Row
@@ -388,8 +418,15 @@ export function SalesPage() {
                       value={row.quantity}
                       onChange={(e) => {
                         const next = [...items];
-                        next[idx].quantity = e.target.value;
+                        const qty = e.target.value;
+                        next[idx].quantity = qty;
+                        next[idx].amount =
+                          qty && next[idx].rate
+                            ? (Math.round((Number(qty) || 0) * (Number(next[idx].rate) || 0) * 100) / 100).toFixed(2)
+                            : '';
                         setItems(next);
+                        setCustomBrickTotal(null);
+                        setCustomTotalBill(null);
                       }}
                       placeholder="e.g. 250"
                     />
@@ -404,22 +441,52 @@ export function SalesPage() {
                       value={row.rate}
                       onChange={(e) => {
                         const next = [...items];
-                        next[idx].rate = e.target.value;
+                        const rate = e.target.value;
+                        next[idx].rate = rate;
+                        next[idx].amount =
+                          next[idx].quantity && rate
+                            ? (Math.round((Number(next[idx].quantity) || 0) * (Number(rate) || 0) * 100) / 100).toFixed(2)
+                            : '';
                         setItems(next);
+                        setCustomBrickTotal(null);
+                        setCustomTotalBill(null);
                       }}
                       placeholder="e.g. 34"
                     />
                   </div>
                   <div className="field">
-                    <label>Row Amount</label>
-                    <input type="text" readOnly value={formatINR(computedItems[idx].amount)} />
+                    <label>Row Amount (Auto / Editable)</label>
+                    <input
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      required
+                      value={row.amount}
+                      onChange={(e) => {
+                        const next = [...items];
+                        const amt = e.target.value;
+                        next[idx].amount = amt;
+                        const q = Number(next[idx].quantity) || 0;
+                        if (q > 0 && Number(amt) > 0) {
+                          next[idx].rate = (Number(amt) / q).toFixed(2);
+                        }
+                        setItems(next);
+                        setCustomBrickTotal(null);
+                        setCustomTotalBill(null);
+                      }}
+                      placeholder="Auto-calculated"
+                    />
                   </div>
                   {items.length > 1 && (
                     <div>
                       <button
                         type="button"
                         className="btn btn-sm btn-danger"
-                        onClick={() => setItems(items.filter((_, i) => i !== idx))}
+                        onClick={() => {
+                          setItems(items.filter((_, i) => i !== idx));
+                          setCustomBrickTotal(null);
+                          setCustomTotalBill(null);
+                        }}
                       >
                         <X size={14} /> Remove
                       </button>
@@ -433,8 +500,18 @@ export function SalesPage() {
           {/* Billing & Payment */}
           <div className="form-grid">
             <div className="field">
-              <label>Brick Total</label>
-              <input type="text" readOnly value={formatINR(brickTotal)} />
+              <label>Brick Total (Auto / Editable)</label>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                required
+                value={customBrickTotal !== null ? customBrickTotal : autoBrickTotal}
+                onChange={(e) => {
+                  setCustomBrickTotal(e.target.value);
+                  setCustomTotalBill(null);
+                }}
+              />
             </div>
             <div className="field">
               <label>Transport Amount (0 = Own Transport)</label>
@@ -443,12 +520,22 @@ export function SalesPage() {
                 min="0"
                 step="0.01"
                 value={transportAmount}
-                onChange={(e) => setTransportAmount(e.target.value)}
+                onChange={(e) => {
+                  setTransportAmount(e.target.value);
+                  setCustomTotalBill(null);
+                }}
               />
             </div>
             <div className="field">
-              <label>Total Bill</label>
-              <input type="text" readOnly value={formatINR(totalBill)} />
+              <label>Total Bill (Auto / Editable)</label>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                required
+                value={customTotalBill !== null ? customTotalBill : autoTotalBill}
+                onChange={(e) => setCustomTotalBill(e.target.value)}
+              />
             </div>
             <div className="field">
               <label>Amount Received (0 = Credit Sale)</label>
@@ -470,12 +557,17 @@ export function SalesPage() {
               </div>
             )}
             <div className="field">
-              <label>Sale Balance (To Customer Outstanding)</label>
+              <label>Sale Balance (Auto / Editable)</label>
               <input
-                type="text"
-                readOnly
-                value={formatINR(saleBalance)}
-                style={{ color: saleBalance > 0 ? 'var(--amber)' : 'var(--green)' }}
+                type="number"
+                step="0.01"
+                value={saleBalance}
+                onChange={(e) => {
+                  const bal = Number(e.target.value) || 0;
+                  const recv = Math.max(0, Math.round((totalBill - bal) * 100) / 100);
+                  setAmountReceived(String(recv));
+                }}
+                style={{ color: saleBalance > 0 ? 'var(--amber)' : 'var(--green)', fontWeight: 700 }}
               />
             </div>
           </div>

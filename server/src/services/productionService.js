@@ -21,9 +21,16 @@ export async function createProduction(payload, actorId = null) {
 
   return withDbTransaction(async (session) => {
     const settings = await getSettingsDoc(session);
-    const bricksPerPunch =
+    const defaultBpp =
       brickType === '4-inch' ? settings.bricksPerPunch4Inch : settings.bricksPerPunch6Inch;
-    const totalBricks = punches * bricksPerPunch;
+    const bricksPerPunch =
+      payload.bricksPerPunch !== undefined && payload.bricksPerPunch !== ''
+        ? Number(parseQuantity(payload.bricksPerPunch, { allowDecimal: false }).toFixed(0))
+        : defaultBpp;
+    const totalBricks =
+      payload.totalBricks !== undefined && payload.totalBricks !== ''
+        ? Number(parseQuantity(payload.totalBricks, { allowDecimal: false }).toFixed(0))
+        : punches * bricksPerPunch;
 
     const stock = await getStockSummary(session);
     if (stock.cement.bags < cementBagsUsed) {
@@ -90,12 +97,19 @@ export async function updateProduction(productionId, payload, actorId = null) {
 
     // Preserve historical bricksPerPunch if brickType unchanged; otherwise read current setting
     let bricksPerPunch = existing.bricksPerPunch;
-    if (brickType !== existing.brickType) {
+    if (payload.bricksPerPunch !== undefined && payload.bricksPerPunch !== '') {
+      bricksPerPunch = Number(
+        parseQuantity(payload.bricksPerPunch, { allowDecimal: false }).toFixed(0)
+      );
+    } else if (brickType !== existing.brickType) {
       const settings = await getSettingsDoc(session);
       bricksPerPunch =
         brickType === '4-inch' ? settings.bricksPerPunch4Inch : settings.bricksPerPunch6Inch;
     }
-    const newTotalBricks = punches * bricksPerPunch;
+    const newTotalBricks =
+      payload.totalBricks !== undefined && payload.totalBricks !== ''
+        ? Number(parseQuantity(payload.totalBricks, { allowDecimal: false }).toFixed(0))
+        : punches * bricksPerPunch;
 
     const stock = await getStockSummary(session);
     // Reverse old cement usage, then check new cement usage

@@ -13,6 +13,7 @@ import {
   parsePositiveMoney,
   parseQuantity,
   roundMoney,
+  subMoney,
 } from '../utils/decimal.js';
 import { diffDaysIso, getTodayIso, normalizeDateIso, resolvePeriodRange } from '../utils/dates.js';
 import { sha256Canonical } from '../utils/idempotency.js';
@@ -36,7 +37,10 @@ export function validateAndComputeSaleItems(rawItems, settings, existingItems = 
     const brickType = validateBrickType(row?.brickType);
     const qty = Number(parseQuantity(row.quantity, { allowDecimal: false }).toFixed(0));
     const rateDec = parsePositiveMoney(row.rate, `Row ${idx + 1} rate`);
-    const amountDec = mulMoney(qty, rateDec);
+    const amountDec =
+      row.amount !== undefined && row.amount !== null && row.amount !== ''
+        ? parsePositiveMoney(row.amount, `Row ${idx + 1} amount`)
+        : mulMoney(qty, rateDec);
 
     // Snapshot configurable cost per brick for COGS (preserve existing row unitCost on edit if same brickType)
     const defaultCost =
@@ -136,6 +140,48 @@ export async function searchCustomers(queryStr = '') {
     .lean();
 }
 
+function resolveSaleTotals({ computedBrickTotal, transportStr, payload }) {
+  const hasCustomBrickTotal =
+    payload.brickTotal !== undefined && payload.brickTotal !== null && payload.brickTotal !== '';
+  const hasCustomTotalBill =
+    payload.totalBill !== undefined && payload.totalBill !== null && payload.totalBill !== '';
+
+  if (hasCustomBrickTotal && hasCustomTotalBill) {
+    return {
+      hasOverride: true,
+      brickTotal: moneyStr(parseNonNegativeMoney(payload.brickTotal, 'Brick total')),
+      totalBill: moneyStr(parseNonNegativeMoney(payload.totalBill, 'Total bill')),
+    };
+  }
+  if (hasCustomTotalBill) {
+    const totalBillDec = parseNonNegativeMoney(payload.totalBill, 'Total bill');
+    const brickTotalDec = subMoney(totalBillDec, transportStr);
+    if (brickTotalDec.lt(0)) {
+      const err = new Error('Total bill cannot be less than transport amount');
+      err.statusCode = 400;
+      throw err;
+    }
+    return {
+      hasOverride: true,
+      brickTotal: moneyStr(brickTotalDec),
+      totalBill: moneyStr(totalBillDec),
+    };
+  }
+  if (hasCustomBrickTotal) {
+    const brickTotal = moneyStr(parseNonNegativeMoney(payload.brickTotal, 'Brick total'));
+    return {
+      hasOverride: true,
+      brickTotal,
+      totalBill: moneyStr(addMoney(brickTotal, transportStr)),
+    };
+  }
+  return {
+    hasOverride: false,
+    brickTotal: computedBrickTotal,
+    totalBill: moneyStr(addMoney(computedBrickTotal, transportStr)),
+  };
+}
+
 export async function createSale(payload, actorId = null) {
   const createRequestKey = validateCreateRequestKey(
     payload.createRequestKey ?? payload.create_request_key
@@ -172,7 +218,15 @@ export async function createSale(payload, actorId = null) {
 
   // Validate items before transaction (read settings once, then re-read inside tx for authoritative cost)
   const preSettings = await getSettingsDoc(null);
-  const { items: preItems } = validateAndComputeSaleItems(payload.items, preSettings);
+  const { items: preItems, brickTotal: preComputedBrickTotal } = validateAndComputeSaleItems(
+    payload.items,
+    preSettings
+  );
+  const preTotals = resolveSaleTotals({
+    computedBrickTotal: preComputedBrickTotal,
+    transportStr,
+    payload,
+  });
 
   const canonical = {
     schema_version: 1,
@@ -185,6 +239,9 @@ export async function createSale(payload, actorId = null) {
       amount: i.amount,
     })),
     transport_amount: transportStr,
+    ...(preTotals.hasOverride
+      ? { brick_total: preTotals.brickTotal, total_bill: preTotals.totalBill }
+      : {}),
     amount_received: amountReceivedStr,
     payment_account: paymentAccount,
   };
@@ -199,8 +256,15 @@ export async function createSale(payload, actorId = null) {
   try {
     const created = await withDbTransaction(async (session) => {
       const settings = await getSettingsDoc(session);
-      const { items, brickTotal } = validateAndComputeSaleItems(payload.items, settings);
-      const totalBillDec = addMoney(brickTotal, transportStr);
+      const { items, brickTotal: computedBrickTotal } = validateAndComputeSaleItems(
+        payload.items,
+        settings
+      );
+      const { brickTotal, totalBill } = resolveSaleTotals({
+        computedBrickTotal,
+        transportStr,
+        payload,
+      });
 
       const { qty4, qty6 } = summarizeRequestedBricks(items);
       const stock = await getStockSummary(session);
@@ -260,7 +324,7 @@ export async function createSale(payload, actorId = null) {
             items,
             brickTotal,
             transportAmount: transportStr,
-            totalBill: moneyStr(totalBillDec),
+            totalBill,
             amountReceived: amountReceivedStr,
             paymentAccount,
             createRequestKey,
@@ -340,8 +404,16 @@ export async function updateSale(saleId, payload, actorId = null) {
 
     const settings = await getSettingsDoc(session);
     const itemsInput = (payload.items || []).map((row) => ({ ...row, preserveUnitCost: true }));
-    const { items, brickTotal } = validateAndComputeSaleItems(itemsInput, settings, existing.items);
-    const totalBillDec = addMoney(brickTotal, transportStr);
+    const { items, brickTotal: computedBrickTotal } = validateAndComputeSaleItems(
+      itemsInput,
+      settings,
+      existing.items
+    );
+    const { brickTotal, totalBill } = resolveSaleTotals({
+      computedBrickTotal,
+      transportStr,
+      payload,
+    });
 
     // Reverse old stock deduction first, then validate new requested stock
     const oldReq = summarizeRequestedBricks(existing.items);
@@ -371,7 +443,7 @@ export async function updateSale(saleId, payload, actorId = null) {
     existing.items = items;
     existing.brickTotal = brickTotal;
     existing.transportAmount = transportStr;
-    existing.totalBill = moneyStr(totalBillDec);
+    existing.totalBill = totalBill;
     existing.amountReceived = amountReceivedStr;
     existing.paymentAccount = paymentAccount;
     existing.notes = notes;
