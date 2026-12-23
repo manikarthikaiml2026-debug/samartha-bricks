@@ -14,7 +14,31 @@ export async function connectDB(uri) {
   }
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 8000 });
   cachedSupportsTx = await detectTransactionSupport();
+  await ensurePartialCustomerMobileIndex();
   return mongoose.connection;
+}
+
+async function ensurePartialCustomerMobileIndex() {
+  try {
+    const coll = mongoose.connection.db.collection('customers');
+    const indexes = await coll.indexes();
+    const oldMobileIdx = indexes.find(
+      (idx) => idx.name === 'mobile_1' && !idx.partialFilterExpression
+    );
+    if (oldMobileIdx) {
+      await coll.dropIndex('mobile_1');
+    }
+    await coll.createIndex(
+      { mobile: 1 },
+      {
+        name: 'mobile_1',
+        unique: true,
+        partialFilterExpression: { mobile: { $type: 'string', $gt: '' } },
+      }
+    );
+  } catch {
+    // Ignore when collection does not exist yet or during restricted operations
+  }
 }
 
 async function detectTransactionSupport() {

@@ -543,3 +543,42 @@ test('6. Manual post-calculation overrides on Production totalBricks and Sales b
     .set('Authorization', `Bearer ${token}`);
   assert.equal(delSale.status, 200);
 });
+
+test('7. Optional mobile numbers allowed for multiple customers and suppliers', async () => {
+  // Two customers with blank mobile numbers must both succeed (partial unique index)
+  const c1 = await request(app)
+    .post('/api/customers')
+    .set('Authorization', `Bearer ${token}`)
+    .send({ name: 'Customer No Phone 1', mobile: '', village: 'Rampur', openingBalance: '500' });
+  assert.equal(c1.status, 201);
+  assert.equal(c1.body.customer.mobile, '');
+
+  const c2 = await request(app)
+    .post('/api/customers')
+    .set('Authorization', `Bearer ${token}`)
+    .send({ name: 'Customer No Phone 2', village: 'Rampur', openingBalance: '250' });
+  assert.equal(c2.status, 201);
+  assert.equal(c2.body.customer.mobile, '');
+
+  // Invalid non-empty mobile still rejected
+  const badCust = await request(app)
+    .post('/api/customers')
+    .set('Authorization', `Bearer ${token}`)
+    .send({ name: 'Bad Phone', mobile: '12345', village: 'Rampur' });
+  assert.equal(badCust.status, 400);
+
+  // Two different suppliers with blank mobile numbers must both succeed
+  const sup1 = await request(app)
+    .post('/api/suppliers')
+    .set('Authorization', `Bearer ${token}`)
+    .send({ name: 'Supplier No Phone 1', addressVillage: 'Nalgonda', openingBalance: '1000' });
+  assert.equal(sup1.status, 201);
+  assert.equal(sup1.body.supplier.mobile, '');
+
+  const sup2 = await request(app)
+    .post('/api/suppliers')
+    .set('Authorization', `Bearer ${token}`)
+    .send({ name: 'Supplier No Phone 2', mobile: '', addressVillage: 'Nalgonda', openingBalance: '500' });
+  assert.equal(sup2.status, 201);
+  assert.equal(sup2.body.supplier.mobile, '');
+});

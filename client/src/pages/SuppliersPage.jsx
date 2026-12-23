@@ -145,7 +145,7 @@ export function SuppliersPage() {
               <div className="stat-label">Supplier</div>
               <div className="stat-value" style={{ fontSize: 19 }}>{detail.supplier.name}</div>
               <div className="stat-sub">
-                {detail.supplier.mobile} • {detail.supplier.addressVillage}
+                {detail.supplier.mobile ? `${detail.supplier.mobile} • ` : ''}{detail.supplier.addressVillage}
               </div>
             </div>
             <div>
@@ -329,7 +329,7 @@ export function SuppliersPage() {
                           {s.name}
                         </button>
                       </td>
-                      <td>{s.mobile}</td>
+                      <td>{s.mobile || '-'}</td>
                       <td>{s.addressVillage}</td>
                       <td className="num">{formatINR(s.openingBalance)}</td>
                       <td className="num">{formatINR(s.totalPurchased)}</td>
@@ -414,11 +414,11 @@ export function SuppliersPage() {
                 />
               </div>
               <div className="field">
-                <label>Mobile Number (10 digits, starts 6-9)</label>
+                <label>Mobile Number (Optional, 10 digits)</label>
                 <input
-                  required
                   value={newSupp.mobile}
                   onChange={(e) => setNewSupp({ ...newSupp, mobile: e.target.value })}
+                  placeholder="Optional (e.g. 9876543210)"
                 />
               </div>
               <div className="field">
@@ -492,7 +492,7 @@ function SupplierPayModal({
               <option value="">-- Select supplier --</option>
               {suppliers.map((s) => (
                 <option key={s._id} value={s._id}>
-                  {s.name} ({s.mobile})
+                  {s.name}{s.mobile ? ` (${s.mobile})` : ''}
                 </option>
               ))}
             </select>

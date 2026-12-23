@@ -66,7 +66,7 @@ export function SalesPage() {
 
   async function handleSelectCustomer(c) {
     setSelectedCustomer(c);
-    setSearchTerm(`${c.name} (${c.mobile})`);
+    setSearchTerm(c.mobile ? `${c.name} (${c.mobile})` : c.name);
     setSuggestions([]);
     try {
       const detail = await api.get(`/customers/${c._id}`);
@@ -310,7 +310,8 @@ export function SalesPage() {
                         onClick={() => handleSelectCustomer(c)}
                       >
                         <span>
-                          <strong>{c.name}</strong> — {c.mobile}
+                          <strong>{c.name}</strong>
+                          {c.mobile ? ` — ${c.mobile}` : ''}
                         </span>
                         <span className="text-muted">{c.village}</span>
                       </div>
@@ -322,7 +323,8 @@ export function SalesPage() {
               {selectedCustomer && (
                 <div className="alert-banner" style={{ background: 'var(--blue-soft)', border: '1px solid #bfdbfe' }}>
                   <div>
-                    <strong>{selectedCustomer.name}</strong> | Mobile: {selectedCustomer.mobile} | Village:{' '}
+                    <strong>{selectedCustomer.name}</strong>
+                    {selectedCustomer.mobile ? ` | Mobile: ${selectedCustomer.mobile}` : ''} | Village:{' '}
                     {selectedCustomer.village}
                   </div>
                   <div>
@@ -345,13 +347,12 @@ export function SalesPage() {
                 />
               </div>
               <div className="field">
-                <label>Mobile Number (10 digits, starts 6-9)</label>
+                <label>Mobile Number (Optional, 10 digits)</label>
                 <input
                   type="text"
-                  required
                   value={newCustomer.mobile}
                   onChange={(e) => setNewCustomer({ ...newCustomer, mobile: e.target.value })}
-                  placeholder="9876543210"
+                  placeholder="Optional (e.g. 9876543210)"
                 />
               </div>
               <div className="field">
@@ -652,7 +653,7 @@ export function SalesPage() {
                       <td>
                         <div><strong>{s.customerId?.name || 'Customer'}</strong></div>
                         <div style={{ fontSize: 11.5, color: 'var(--text-light)' }}>
-                          {s.customerId?.mobile} • {s.customerId?.village}
+                          {s.customerId?.mobile ? `${s.customerId.mobile} • ` : ''}{s.customerId?.village}
                         </div>
                       </td>
                       <td>

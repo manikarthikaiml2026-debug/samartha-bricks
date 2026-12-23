@@ -226,7 +226,7 @@ export function ProcurementPage() {
                 <option value="">-- Choose supplier --</option>
                 {suppliers.map((s) => (
                   <option key={s._id} value={s._id}>
-                    {s.name} ({s.mobile}) — Outstanding: {formatINR(s.outstanding)}
+                    {s.name}{s.mobile ? ` (${s.mobile})` : ''} — Outstanding: {formatINR(s.outstanding)}
                   </option>
                 ))}
               </select>
@@ -244,13 +244,12 @@ export function ProcurementPage() {
                 />
               </div>
               <div className="field">
-                <label>Mobile (10 digits, starts 6-9)</label>
+                <label>Mobile (Optional, 10 digits)</label>
                 <input
                   type="text"
-                  required
                   value={newSupplier.mobile}
                   onChange={(e) => setNewSupplier({ ...newSupplier, mobile: e.target.value })}
-                  placeholder="9876543210"
+                  placeholder="Optional (e.g. 9876543210)"
                 />
               </div>
               <div className="field">
@@ -507,7 +506,7 @@ export function ProcurementPage() {
                       <td>
                         <strong>{p.supplierId?.name || 'Supplier'}</strong>
                         <div style={{ fontSize: 11.5, color: 'var(--text-light)' }}>
-                          {p.supplierId?.mobile}
+                          {p.supplierId?.mobile || '-'}
                         </div>
                       </td>
                       <td>

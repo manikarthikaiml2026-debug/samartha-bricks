@@ -103,16 +103,18 @@ async function verifySaleIdempotency(existingSale, fingerprint) {
 
 export async function createCustomer(payload) {
   const name = validateRequiredText(payload.name, 'Customer name', 255);
-  const mobile = validateMobile(payload.mobile, 'Customer mobile');
+  const mobile = validateMobile(payload.mobile, 'Customer mobile', false);
   const village = validateRequiredText(payload.village, 'Village', 255);
   const openingDec = parseNonNegativeMoney(payload.openingBalance ?? 0, 'Opening balance');
   const openingDate = openingDec.gt(0) ? normalizeDateIso(payload.openingDate, true) : null;
 
-  const existing = await Customer.findOne({ mobile }).lean();
-  if (existing) {
-    const err = new Error('A customer with this mobile number already exists');
-    err.statusCode = 409;
-    throw err;
+  if (mobile) {
+    const existing = await Customer.findOne({ mobile }).lean();
+    if (existing) {
+      const err = new Error('A customer with this mobile number already exists');
+      err.statusCode = 409;
+      throw err;
+    }
   }
 
   return Customer.create({
@@ -204,7 +206,7 @@ export async function createSale(payload, actorId = null) {
   if (customerMode === 'new') {
     const nc = payload.newCustomer || {};
     const name = validateRequiredText(nc.name, 'Customer name', 255);
-    const mobile = validateMobile(nc.mobile, 'Customer mobile');
+    const mobile = validateMobile(nc.mobile, 'Customer mobile', false);
     const village = validateRequiredText(nc.village, 'Village', 255);
     newCustomerInput = { name, mobile, village };
     customerCanonical = { mode: 'new', name, mobile, village };
@@ -285,11 +287,13 @@ export async function createSale(payload, actorId = null) {
 
       let customerDoc;
       if (customerMode === 'new') {
-        const dup = await Customer.findOne({ mobile: newCustomerInput.mobile }).session(session);
-        if (dup) {
-          const err = new Error('A customer with this mobile number already exists');
-          err.statusCode = 409;
-          throw err;
+        if (newCustomerInput.mobile) {
+          const dup = await Customer.findOne({ mobile: newCustomerInput.mobile }).session(session);
+          if (dup) {
+            const err = new Error('A customer with this mobile number already exists');
+            err.statusCode = 409;
+            throw err;
+          }
         }
         const [c] = await Customer.create(
           [

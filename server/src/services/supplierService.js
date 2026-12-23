@@ -122,7 +122,7 @@ async function verifyIdempotentReplay(entityType, existingDoc, fingerprint) {
 
 export async function createSupplier(payload) {
   const name = validateRequiredText(payload.name, 'Supplier name', 255);
-  const mobile = validateMobile(payload.mobile, 'Supplier mobile');
+  const mobile = validateMobile(payload.mobile, 'Supplier mobile', false);
   const addressVillage = validateRequiredText(
     payload.addressVillage ?? payload.address_village,
     'Address/Village',
@@ -184,7 +184,7 @@ export async function createPurchase(payload, actorId = null) {
   if (supplierMode === 'new') {
     const ns = payload.newSupplier || {};
     const name = validateRequiredText(ns.name, 'Supplier name', 255);
-    const mobile = validateMobile(ns.mobile, 'Supplier mobile');
+    const mobile = validateMobile(ns.mobile, 'Supplier mobile', false);
     const addressVillage = validateRequiredText(
       ns.addressVillage ?? ns.address_village,
       'Address/Village',

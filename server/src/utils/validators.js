@@ -23,10 +23,16 @@ export function validateOptionalText(value, fieldName, maxLen = 255) {
 }
 
 /**
- * Locked v15 rule: Mobile must be 10 digits and begin with 6, 7, 8, or 9.
+ * Validates optional or required 10-digit Indian mobile number starting with 6, 7, 8, or 9.
  */
-export function validateMobile(value, fieldName = 'Mobile number') {
+export function validateMobile(value, fieldName = 'Mobile number', required = false) {
   const s = trimString(value);
+  if (!s) {
+    if (required) {
+      throw new Error(`${fieldName} is required`);
+    }
+    return '';
+  }
   if (!/^[6-9]\d{9}$/.test(s)) {
     throw new Error(`${fieldName} must be 10 digits and begin with 6, 7, 8, or 9`);
   }

@@ -142,7 +142,9 @@ export function CustomersPage() {
             <div>
               <div className="stat-label">Customer</div>
               <div className="stat-value" style={{ fontSize: 19 }}>{detail.customer.name}</div>
-              <div className="stat-sub">{detail.customer.mobile} • {detail.customer.village}</div>
+              <div className="stat-sub">
+                {detail.customer.mobile ? `${detail.customer.mobile} • ` : ''}{detail.customer.village}
+              </div>
             </div>
             <div>
               <div className="stat-label">Current Total Outstanding</div>
@@ -421,7 +423,7 @@ export function CustomersPage() {
                           {c.name}
                         </button>
                       </td>
-                      <td>{c.mobile}</td>
+                      <td>{c.mobile || '-'}</td>
                       <td>{c.village}</td>
                       <td className="num">
                         {c.maxDueDays > 0 ? (
@@ -511,11 +513,11 @@ export function CustomersPage() {
                 />
               </div>
               <div className="field">
-                <label>Mobile Number (10 digits, unique)</label>
+                <label>Mobile Number (Optional, 10 digits)</label>
                 <input
-                  required
                   value={newCust.mobile}
                   onChange={(e) => setNewCust({ ...newCust, mobile: e.target.value })}
+                  placeholder="Optional (e.g. 9876543210)"
                 />
               </div>
               <div className="field">
@@ -592,7 +594,7 @@ function PaymentModal({
               <option value="">-- Select customer --</option>
               {customers.map((c) => (
                 <option key={c._id} value={c._id}>
-                  {c.name} ({c.mobile})
+                  {c.name}{c.mobile ? ` (${c.mobile})` : ''}
                 </option>
               ))}
             </select>

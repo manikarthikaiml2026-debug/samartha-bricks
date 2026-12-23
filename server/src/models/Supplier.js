@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 const supplierSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true, maxlength: 255 },
-    mobile: { type: String, required: true, trim: true },
+    mobile: { type: String, trim: true, default: '' },
     addressVillage: { type: String, required: true, trim: true, maxlength: 255 },
     openingBalance: { type: String, required: true, default: '0.00' },
     openingDate: { type: String, default: null },
