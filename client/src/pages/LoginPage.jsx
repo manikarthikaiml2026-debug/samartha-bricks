@@ -3,7 +3,7 @@ import { useAuth } from '../context/authStore';
 
 export function LoginPage() {
   const { login, branding } = useAuth();
-  const [email, setEmail] = useState('admin@smartbrick.com');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -30,10 +30,8 @@ export function LoginPage() {
             <h1 style={{ margin: 0, fontSize: 21, letterSpacing: '-0.02em' }}>
               {branding.businessName}
             </h1>
-            <div className="row" style={{ gap: 6, marginTop: 3 }}>
-              <span className="serving-pill">
-                {branding.servingSince ? `Serving Since ${branding.servingSince}` : 'Serving Since —'}
-              </span>
+            <div style={{ fontSize: 12.5, color: 'var(--text-light)', marginTop: 2 }}>
+              Cement Bricks Factory
             </div>
           </div>
         </div>
@@ -56,7 +54,7 @@ export function LoginPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="admin@smartbrick.com"
+              placeholder="Enter admin email"
             />
           </div>
           <div className="field">
@@ -73,10 +71,6 @@ export function LoginPage() {
             {busy ? 'Signing in...' : 'Sign In to Dashboard'}
           </button>
         </form>
-
-        <div style={{ marginTop: 16, fontSize: 12, color: 'var(--text-light)' }}>
-          Default admin: <code>admin@smartbrick.com</code> / <code>Admin@12345</code>
-        </div>
       </div>
     </div>
   );

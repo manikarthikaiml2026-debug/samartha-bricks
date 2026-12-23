@@ -4,9 +4,14 @@ import { User } from '../models/User.js';
 import { getTodayIso } from '../utils/dates.js';
 
 export async function ensureAdminAndDefaults() {
-  const email = (process.env.ADMIN_EMAIL || 'admin@smartbrick.com').toLowerCase().trim();
-  const password = process.env.ADMIN_PASSWORD || 'Admin@12345';
+  const email = (process.env.ADMIN_EMAIL || 'samartha@gmail.com').toLowerCase().trim();
+  const password = process.env.ADMIN_PASSWORD || 'Admin@1234';
   const name = process.env.ADMIN_NAME || 'Admin';
+
+  // Remove legacy default admin@smartbrick.com account if replaced by configured admin
+  if (email !== 'admin@smartbrick.com') {
+    await User.collection.deleteMany({ email: 'admin@smartbrick.com' });
+  }
 
   const existingAdmin = await User.collection.findOne({ email });
   if (!existingAdmin) {

@@ -126,18 +126,6 @@ export function SettingsPage() {
                 />
               </div>
               <div className="field">
-                <label>Serving Since (Year, e.g. 2018)</label>
-                <input
-                  type="text"
-                  maxLength={40}
-                  placeholder="e.g. 2018"
-                  value={settingsForm.servingSince}
-                  onChange={(e) =>
-                    setSettingsForm({ ...settingsForm, servingSince: e.target.value })
-                  }
-                />
-              </div>
-              <div className="field">
                 <label>4-Inch Bricks per Punch (Default: 8)</label>
                 <input
                   type="number"

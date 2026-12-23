@@ -85,7 +85,7 @@ export function DashboardPage() {
           <div>
             <div className="hero-title">{branding.businessName}</div>
             <div className="hero-sub">
-              {branding.servingSince ? `Serving Since ${branding.servingSince}` : 'Serving Quality Cement Bricks'} • Live Business Overview ({data.today})
+              Cement Bricks Factory • Live Business Overview ({data.today})
             </div>
           </div>
         </div>

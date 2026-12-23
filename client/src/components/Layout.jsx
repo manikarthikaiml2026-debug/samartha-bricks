@@ -65,9 +65,6 @@ export function Layout({ children }) {
   const { user, logout, branding } = useAuth();
   const location = useLocation();
   const pageTitle = TITLES[location.pathname] || branding.businessName;
-  const servingLabel = branding.servingSince
-    ? `Serving Since ${branding.servingSince}`
-    : 'Serving Quality Bricks';
 
   return (
     <div className="erp-shell">
@@ -80,7 +77,7 @@ export function Layout({ children }) {
           <img src="/logo.png" alt={branding.businessName} className="brand-logo-img" />
           <div className="erp-brand-text" style={{ flex: 1 }}>
             <h1>{branding.businessName}</h1>
-            <span>{servingLabel}</span>
+            <span>Cement Bricks Factory</span>
           </div>
           {sidebarOpen && (
             <button
@@ -146,7 +143,6 @@ export function Layout({ children }) {
             <h2 className="erp-page-title">{pageTitle}</h2>
           </div>
           <div className="row" style={{ gap: 8 }}>
-            <span className="serving-pill hide-xs">{servingLabel}</span>
             <span className="badge badge-slate">Admin</span>
           </div>
         </header>

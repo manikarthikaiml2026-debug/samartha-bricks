@@ -39,9 +39,15 @@ test.after(async () => {
 });
 
 test('1. Admin login, settings, and opening balances', async () => {
-  // Verify legacy passwordHash is completely removed and missing password is populated
+  // Verify legacy default admin@smartbrick.com is removed and passwordHash is cleaned up
+  await User.collection.insertOne({
+    name: 'Old Default',
+    email: 'admin@smartbrick.com',
+    password: 'Admin@12345',
+    role: 'ADMIN',
+  });
   await User.collection.updateOne(
-    { email: 'admin@smartbrick.com' },
+    { email: 'samartha@gmail.com' },
     { $set: { passwordHash: '$2a$10$legacyhashvalue' } }
   );
   await User.collection.insertOne({
@@ -51,24 +57,27 @@ test('1. Admin login, settings, and opening balances', async () => {
     role: 'ADMIN',
   });
   await ensureAdminAndDefaults();
-  const rawAfter = await User.collection.findOne({ email: 'admin@smartbrick.com' });
+  const oldDefault = await User.collection.findOne({ email: 'admin@smartbrick.com' });
+  assert.equal(oldDefault, null);
+
+  const rawAfter = await User.collection.findOne({ email: 'samartha@gmail.com' });
   assert.equal('passwordHash' in rawAfter, false);
-  assert.equal(rawAfter.password, 'Admin@12345');
+  assert.equal(rawAfter.password, 'Admin@1234');
 
   const rawSecond = await User.collection.findOne({ email: 'secondary@smartbrick.com' });
   assert.equal('passwordHash' in rawSecond, false);
-  assert.equal(rawSecond.password, 'Admin@12345');
+  assert.equal(rawSecond.password, 'Admin@1234');
   await User.collection.deleteOne({ email: 'secondary@smartbrick.com' });
 
   const loginRes = await request(app)
     .post('/api/auth/login')
-    .send({ email: 'admin@smartbrick.com', password: 'Admin@12345' });
+    .send({ email: 'samartha@gmail.com', password: 'Admin@1234' });
   assert.equal(loginRes.status, 200);
   assert.ok(loginRes.body.token);
   token = loginRes.body.token;
 
-  const adminDoc = await User.findOne({ email: 'admin@smartbrick.com' }).lean();
-  assert.equal(adminDoc.password, 'Admin@12345');
+  const adminDoc = await User.findOne({ email: 'samartha@gmail.com' }).lean();
+  assert.equal(adminDoc.password, 'Admin@1234');
   assert.equal(adminDoc.passwordHash, undefined);
 
   const setRes = await request(app)
